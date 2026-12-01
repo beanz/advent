@@ -31,7 +31,7 @@ func makeTable(benchmarks benchmarkData) string {
 	}
 	sort.Strings(languages)
 
-	for year := 2025; year >= 2015; year-- {
+	for year := 2026; year >= 2015; year-- {
 		fmt.Fprintf(&sb, "\n## %d\n", year)
 
 		langs := make([]string, 0, len(languages))
@@ -399,6 +399,9 @@ func (bm benchmarkData) readResult(file, lang, y, day string) error {
 	case len(result) > 14 && result[:13] == "BenchmarkMain":
 		// go result
 		s := strings.Split(result, "\t")
+		if len(s) < 3 {
+			return fmt.Errorf("unknown results format: %s", result)
+		}
 		t := s[2]
 		result = t[:len(t)-6]
 		if len(s) > 3 {
