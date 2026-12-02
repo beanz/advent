@@ -12,6 +12,8 @@ var input []byte
 
 const w = "roygbv"
 
+var ws = []byte("rvbgyo")
+
 func move(prog []byte) (p int) {
 	for _, ch := range prog {
 		p++
@@ -29,27 +31,17 @@ func Parts(in []byte, args ...int) (int, int) {
 	for _, ch := range in {
 		c[ch]++
 	}
-	prog2 := make([]byte, len(in))
+	prog2 := make([]byte, len(c))
 	i := 0
-	j := 0
-	for {
-		if len(c) == 0 {
-			break
-		}
-		if cc := c[w[j]]; cc != 0 {
-			for k := 0; k < cc; k++ {
-				prog2[i] = w[j]
-				i++
-			}
-			delete(c, w[j])
-			continue
-		}
-		j--
-		if j < 0 {
-			j = 5
+	s := 0
+	for _, ch := range ws {
+		if cc := c[ch]; cc != 0 {
+			s += 6 * (cc - 1)
+			prog2[i] = ch
+			i++
 		}
 	}
-	return move(in), move(prog2)
+	return move(in), s + move(prog2)
 }
 
 func main() {

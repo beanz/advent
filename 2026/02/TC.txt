@@ -30,6 +30,10 @@ test8.txt
 23
 103
 ---END---
+test9.txt
+17
+85
+---END---
 input.txt
 3769
 6175
