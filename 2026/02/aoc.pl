@@ -52,16 +52,15 @@ sub calc {
     $c{$_}++;
   }
 
-  #dd([\%c], [qw/c/]);
-  my @d = permutations(\@w);
   my $p2 = 0;
-  for my $p (@d) {
-    my $s = join "", map {$_ x $c{$_}} @$p;
-    my $p = move $s;
-    $p2 = max($p, $p2);
+  my $in2;
+  for (qw/r v b g y o/) {
+    if ($c{$_}) {
+      $p2 += 6*($c{$_}-1);
+      $in2 .= $_;
+    }
   }
-
-  #my $p2 = move(('r'x$c{r}).('v'x$c{v}).('g'x$c{g}).('y'x$c{y}).('o'x$c{o}));
+  $p2 += move $in2;
   return [$p1, $p2];
 }
 
