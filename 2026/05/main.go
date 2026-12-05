@@ -34,15 +34,29 @@ func bksp(a int) int {
 	return a
 }
 
-func replace(s, r byte) func(int) int {
+func replace(sb, rb byte) func(int) int {
+	s := int(sb & 0xf)
+	r := int(rb & 0xf)
+
 	return func(a int) int {
+		if a == 0 {
+			if s == 0 {
+				return r
+			}
+			return 0
+		}
+
 		n := 0
-		for _, c := range []byte(fmt.Sprintf("%d", a)) {
-			d := c
+		m := 1
+
+		for a > 0 {
+			d := a % 10
 			if d == s {
 				d = r
 			}
-			n = n*10 + int(d&0xf)
+			n += d * m
+			m *= 10
+			a /= 10
 		}
 		return n
 	}
@@ -60,21 +74,28 @@ func div(a byte) func(n int) int {
 	}
 }
 
+func instance(a byte) func(n int) int {
+	return func(n int) int {
+		return n*10 + int(a&0xf)
+	}
+}
+
 func part1(buttons []func(int) int) (s int) {
-	todo := [][]int{{0, 2}}
-	seen := map[int]struct{}{}
+	todo := make([][2]int, 1, 64)
+	todo[0] = [2]int{0, 2}
+	seen := make([]bool, 1000)
 	for len(todo) > 0 {
 		cur, steps := todo[0][0], todo[0][1]
 		todo = todo[1:]
 		for _, b := range buttons {
 			n := b(cur)
-			if _, ok := seen[n]; ok {
+			if seen[n] {
 				continue
 			}
-			seen[n] = struct{}{}
+			seen[n] = true
 			s += n
 			if steps > 0 {
-				todo = append(todo, []int{n, steps - 1})
+				todo = append(todo, [2]int{n, steps - 1})
 			}
 		}
 	}
@@ -82,22 +103,23 @@ func part1(buttons []func(int) int) (s int) {
 }
 
 func part2(buttons []func(int) int) (s int) {
-	todo := []int{0}
-	seen := map[int]struct{}{}
-	for len(todo) > 0 {
-		cur := todo[0]
-		todo = todo[1:]
+	back := [3000]int{}
+	todo := NewDeque(back[0:])
+	todo.Push(0)
+	seen := make([]bool, 10000)
+	for todo.Len() > 0 {
+		cur := todo.Pop()
 		for _, b := range buttons {
 			n := b(cur)
 			if n > 9999 {
 				continue
 			}
-			if _, ok := seen[n]; ok {
+			if seen[n] {
 				continue
 			}
-			seen[n] = struct{}{}
+			seen[n] = true
 			s += n
-			todo = append(todo, n)
+			todo.Push(n)
 		}
 	}
 	return
@@ -118,9 +140,7 @@ func Parts(in []byte, args ...int) (int, int) {
 		case t[2] == '-':
 			buttons = append(buttons, replace(t[1], t[4]))
 		default:
-			buttons = append(buttons, func(n int) int {
-				return n*10 + int(t[1]&0xf)
-			})
+			buttons = append(buttons, instance(t[1]))
 		}
 	}
 	DB(mult('9')(9))
