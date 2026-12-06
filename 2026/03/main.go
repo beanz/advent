@@ -19,27 +19,41 @@ func Parts(in []byte, args ...int) (p1 int, p2 int) {
 		return in[y*(w+1)+x]
 	}
 
-	for y := 0; y <= h-2; y++ {
-		for x := 0; x <= w-2; x++ {
-			if at(x, y) != '#' {
+	type point struct{ x, y int }
+	trees := make([]point, 0, 2048)
+
+	for y := range h {
+		for x := range w {
+			if at(x, y) == '#' {
+				trees = append(trees, point{x, y})
+			}
+		}
+	}
+
+	for i := 0; i < len(trees); i++ {
+		a := trees[i]
+		for j := i + 1; j < len(trees); j++ {
+			b := trees[j]
+
+			dx := b.x - a.x
+			dy := b.y - a.y
+
+			if dx <= 0 { // Due to ordering we just need to check
 				continue
 			}
 
-			maxDx := min(w-1-x, h-1-y)
+			x4, y4 := a.x-dy, a.y+dx
+			x3, y3 := b.x-dy, b.y+dx
 
-			for dx := 1; dx <= maxDx; dx++ {
-				maxDy := min(x, h-1-y-dx)
+			if x4 < 0 || y3 >= h {
+				continue
+			}
 
-				for dy := 0; dy <= maxDy; dy++ {
-					if at(x+dx, y+dy) == '#' &&
-						at(x+dx-dy, y+dy+dx) == '#' &&
-						at(x-dy, y+dx) == '#' {
-						if dy == 0 {
-							p1++
-						}
-						p2++
-					}
+			if at(x4, y4) == '#' && at(x3, y3) == '#' {
+				if dy == 0 {
+					p1++
 				}
+				p2++
 			}
 		}
 	}
