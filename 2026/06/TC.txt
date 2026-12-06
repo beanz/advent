@@ -1,0 +1,7 @@
+test1.txt
+6
+0
+---END---
+input.txt
+535
+41,37
