@@ -11,37 +11,54 @@ import (
 //go:embed input.txt
 var input []byte
 
-func oct(a int) int {
-	if a == 0 {
-		return 0
-	}
-	r, m := 0, 1
-	for a > 0 {
-		r += (a % 8) * m
-		m *= 10
-		a /= 8
-	}
-	return r
+type op byte
+
+const (
+	opAppend op = iota
+	opMul
+	opDiv
+	opBksp
+	opOct
+	opReplace
+)
+
+type button struct {
+	op op
+	a  int
+	b  int
 }
 
-func bksp(a int) int {
-	if a < 10 {
-		return 0
-	}
-	for a > 10 {
-		a /= 10
-	}
-	return a
-}
-
-func replace(sb, rb byte) func(int) int {
-	s := int(sb & 0xf)
-	r := int(rb & 0xf)
-
-	return func(a int) int {
+func (b button) apply(a int) int {
+	switch b.op {
+	case opAppend:
+		return a*10 + b.a
+	case opMul:
+		return a * b.a
+	case opDiv:
+		return a / b.a
+	case opBksp:
+		if a < 10 {
+			return 0
+		}
+		for a > 10 {
+			a /= 10
+		}
+		return a
+	case opOct:
 		if a == 0 {
-			if s == 0 {
-				return r
+			return 0
+		}
+		r, m := 0, 1
+		for a > 0 {
+			r += (a % 8) * m
+			m *= 10
+			a /= 8
+		}
+		return r
+	case opReplace:
+		if a == 0 {
+			if b.a == 0 {
+				return b.b
 			}
 			return 0
 		}
@@ -51,8 +68,8 @@ func replace(sb, rb byte) func(int) int {
 
 		for a > 0 {
 			d := a % 10
-			if d == s {
-				d = r
+			if d == b.a {
+				d = b.b
 			}
 			n += d * m
 			m *= 10
@@ -60,35 +77,18 @@ func replace(sb, rb byte) func(int) int {
 		}
 		return n
 	}
+	panic("invalid op")
 }
 
-func mult(a byte) func(n int) int {
-	return func(n int) int {
-		return n * int(a&0xf)
-	}
-}
-
-func div(a byte) func(n int) int {
-	return func(n int) int {
-		return n / int(a&0xf)
-	}
-}
-
-func instance(a byte) func(n int) int {
-	return func(n int) int {
-		return n*10 + int(a&0xf)
-	}
-}
-
-func part1(buttons []func(int) int) (s int) {
-	todo := make([][2]int, 1, 64)
+func part1(buttons []button) (s int) {
+	todo := make([][2]int, 1, 128)
 	todo[0] = [2]int{0, 2}
 	seen := make([]bool, 1000)
 	for len(todo) > 0 {
 		cur, steps := todo[0][0], todo[0][1]
 		todo = todo[1:]
 		for _, b := range buttons {
-			n := b(cur)
+			n := b.apply(cur)
 			if seen[n] {
 				continue
 			}
@@ -102,7 +102,7 @@ func part1(buttons []func(int) int) (s int) {
 	return
 }
 
-func part2(buttons []func(int) int) (s int) {
+func part2(buttons []button) (s int) {
 	back := [3000]int{}
 	todo := NewDeque(back[0:])
 	todo.Push(0)
@@ -110,7 +110,7 @@ func part2(buttons []func(int) int) (s int) {
 	for todo.Len() > 0 {
 		cur := todo.Pop()
 		for _, b := range buttons {
-			n := b(cur)
+			n := b.apply(cur)
 			if n > 9999 {
 				continue
 			}
@@ -126,28 +126,27 @@ func part2(buttons []func(int) int) (s int) {
 }
 
 func Parts(in []byte, args ...int) (int, int) {
-	buttons := make([]func(int) int, 0, 16)
+	buttons := make([]button, 0, 16)
 	for t := range bytes.SplitSeq(in, []byte{' '}) {
 		switch {
 		case t[1] == '*':
-			buttons = append(buttons, mult(t[2]))
+			buttons = append(buttons, button{op: opMul, a: int(t[2] & 0xf)})
 		case t[1] == '/':
-			buttons = append(buttons, div(t[2]))
+			buttons = append(buttons, button{op: opDiv, a: int(t[2] & 0xf)})
 		case t[1] == 'b':
-			buttons = append(buttons, bksp)
+			buttons = append(buttons, button{op: opBksp})
 		case t[1] == 'o':
-			buttons = append(buttons, oct)
+			buttons = append(buttons, button{op: opOct})
 		case t[2] == '-':
-			buttons = append(buttons, replace(t[1], t[4]))
+			buttons = append(buttons, button{
+				op: opReplace,
+				a:  int(t[1] & 0xf),
+				b:  int(t[4] & 0xf),
+			})
 		default:
-			buttons = append(buttons, instance(t[1]))
+			buttons = append(buttons, button{op: opAppend, a: int(t[1] & 0xf)})
 		}
 	}
-	DB(mult('9')(9))
-	DB(div('7')(118))
-	DB(replace('1', '8')(101))
-	DB(oct(123), oct(173))
-	DB(bksp(26), bksp(2), bksp(0))
 	return part1(buttons), part2(buttons)
 }
 
