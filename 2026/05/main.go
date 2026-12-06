@@ -11,6 +11,18 @@ import (
 //go:embed input.txt
 var input []byte
 
+var divMagic = [10]uint64{
+	1: 0x400000001, // (1<<34)/1 + 1
+	2: 0x200000001, // (1<<34)/2 + 1
+	3: 0x155555556, // (1<<34)/3 + 1
+	4: 0x100000001, // (1<<34)/4 + 1
+	5: 0x0cccccccd, // (1<<34)/5 + 1
+	6: 0x0aaaaaaab, // (1<<34)/6 + 1
+	7: 0x092492493, // (1<<34)/7 + 1
+	8: 0x080000001, // (1<<34)/8 + 1
+	9: 0x071c71c72, // (1<<34)/9 + 1
+}
+
 type op byte
 
 const (
@@ -23,9 +35,10 @@ const (
 )
 
 type button struct {
-	op op
-	a  int
-	b  int
+	op  op
+	a   int
+	b   int
+	mul uint64
 }
 
 func (b button) apply(a int) int {
@@ -35,26 +48,27 @@ func (b button) apply(a int) int {
 	case opMul:
 		return a * b.a
 	case opDiv:
-		return a / b.a
+		return int((uint64(a) * b.mul) >> 34)
 	case opBksp:
-		if a < 10 {
-			return 0
+		if a >= 1000 {
+			return a / 1000
 		}
-		for a > 10 {
-			a /= 10
+		if a >= 100 {
+			return a / 100
 		}
-		return a
+		if a >= 10 {
+			return a / 10
+		}
+		return 0
 	case opOct:
-		if a == 0 {
-			return 0
+		if a > 4095 {
+			return 10000
 		}
-		r, m := 0, 1
-		for a > 0 {
-			r += (a % 8) * m
-			m *= 10
-			a /= 8
-		}
-		return r
+		d0 := a & 7
+		d1 := (a >> 3) & 7
+		d2 := (a >> 6) & 7
+		d3 := (a >> 9) & 7
+		return d0 + d1*10 + d2*100 + d3*1000
 	case opReplace:
 		if a == 0 {
 			if b.a == 0 {
@@ -132,7 +146,8 @@ func Parts(in []byte, args ...int) (int, int) {
 		case t[1] == '*':
 			buttons = append(buttons, button{op: opMul, a: int(t[2] & 0xf)})
 		case t[1] == '/':
-			buttons = append(buttons, button{op: opDiv, a: int(t[2] & 0xf)})
+			a := int(t[2] & 0xf)
+			buttons = append(buttons, button{op: opDiv, mul: divMagic[a]})
 		case t[1] == 'b':
 			buttons = append(buttons, button{op: opBksp})
 		case t[1] == 'o':
