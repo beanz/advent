@@ -65,7 +65,7 @@ sub calc {
   }
   my %n = (1 => [47, 30], 2 => [29, 59], 3 => [56, 35]);
   if (int(sqrt(keys %$in)) != 41) {
-    return [$p1, 0];
+    return [$p1, "0,0"];
   }
   my @c = sort {$a <=> $b} keys %d;
   my %s;
