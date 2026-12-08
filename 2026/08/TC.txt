@@ -1,0 +1,7 @@
+test1.txt
+dceacbed
+edebcaac
+---END---
+input.txt
+hnnrsmtrnbhrpsmh
+shmtrnbpprhmtbps
