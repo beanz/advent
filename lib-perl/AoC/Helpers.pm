@@ -930,6 +930,25 @@ sub lcm {
     return $s;
   }
 
+  sub bfs {
+    my ($self, $sx, $sy, $tx, $ty) = @_;
+    my @todo = ([$sx, $sy, 0]);
+    my %v;
+    while (@todo) {
+      my ($x, $y, $st) = @{shift @todo};
+      return $st if ($x == $tx && $y == $ty);
+      next if ($v{"$x,$y"});
+      $v{"$x,$y"} = 1;
+      for my $o ([-1, 0], [1, 0], [0, 1], [0, -1]) {
+        my ($nx, $ny) = ($x + $o->[X], $y + $o->[Y]);
+        next unless ($self->in($nx, $ny));
+        next unless ($self->get($nx, $ny) eq '.');
+        push @todo, [$nx, $ny, $st + 1];
+      }
+    }
+    return;
+  }
+
   1;
 }
 
